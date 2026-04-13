@@ -10,7 +10,7 @@ echo "  warranty. You are responsible for reviewing and understanding"
 echo "  any script before installing it. Use at your own risk."
 echo "================================================================"
 echo ""
-read -rp "Continue? [y/N] " confirm
+read -rp "Continue? [y/N] " confirm </dev/tty
 if [[ ! "$confirm" =~ ^[Yy]$ ]]; then
   echo "Aborted."
   exit 0
@@ -70,7 +70,7 @@ if [[ ":$PATH:" != *":$INSTALL_DIR:"* ]]; then
     echo "Already in $RC_FILE but not active in current session."
     echo "Restart your shell or run: source $RC_FILE"
   else
-    read -rp "Add to $RC_FILE? [Y/n] " answer
+    read -rp "Add to $RC_FILE? [Y/n] " answer </dev/tty
     answer="${answer:-Y}"
     if [[ "$answer" =~ ^[Yy]$ ]]; then
       echo "" >> "$RC_FILE"
