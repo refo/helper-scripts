@@ -1,0 +1,84 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+CONFIG_DIR="$HOME/.config/claude-hub"
+ENV_FILE="$CONFIG_DIR/env"
+
+setup() {
+  mkdir -p "$CONFIG_DIR"
+
+  local current_key=""
+  local current_url=""
+
+  if [[ -f "$ENV_FILE" ]]; then
+    source "$ENV_FILE"
+    current_key="${ANTHROPIC_API_KEY:-}"
+    current_url="${ANTHROPIC_BASE_URL:-}"
+  fi
+
+  local masked_key=""
+  if [[ -n "$current_key" ]]; then
+    masked_key="${current_key: -4}"
+    masked_key="****${masked_key}"
+  fi
+
+  echo "claude-hub setup"
+  echo "Press Enter to keep current value."
+  echo ""
+
+  local new_url
+  if [[ -n "$current_url" ]]; then
+    read -rp "Endpoint URL [$current_url]: " new_url
+  else
+    read -rp "Endpoint URL: " new_url
+  fi
+  new_url="${new_url:-$current_url}"
+
+  if [[ -z "$new_url" ]]; then
+    echo "Error: Endpoint URL is required."
+    exit 1
+  fi
+
+  local new_key
+  if [[ -n "$masked_key" ]]; then
+    read -rp "API Key [$masked_key]: " new_key
+  else
+    read -rp "API Key: " new_key
+  fi
+  new_key="${new_key:-$current_key}"
+
+  if [[ -z "$new_key" ]]; then
+    echo "Error: API Key is required."
+    exit 1
+  fi
+
+  cat > "$ENV_FILE" <<EOF
+ANTHROPIC_API_KEY=${new_key}
+ANTHROPIC_BASE_URL=${new_url}
+EOF
+  chmod 600 "$ENV_FILE"
+
+  echo ""
+  echo "Config saved to $ENV_FILE"
+}
+
+# Handle --setup flag
+if [[ "${1:-}" == "--setup" ]]; then
+  setup
+  exit 0
+fi
+
+# Auto-launch setup if no config
+if [[ ! -f "$ENV_FILE" ]]; then
+  echo "No config found. Starting setup..."
+  echo ""
+  setup
+  echo ""
+  echo "Run 'claude-hub' again to start Claude."
+  exit 0
+fi
+
+source "$ENV_FILE"
+export ANTHROPIC_API_KEY
+export ANTHROPIC_BASE_URL
+exec claude "$@"
